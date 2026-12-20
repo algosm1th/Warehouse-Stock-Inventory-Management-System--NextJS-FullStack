@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import { getClientOrdersForProductOwner } from "@/lib/server/orders-data";
 import { withRateLimit, defaultRateLimits } from "@/lib/api/rate-limit";
 import { logger } from "@/lib/logger";
@@ -17,12 +17,12 @@ export async function GET(request: NextRequest) {
     );
     if (rateLimitResponse) return rateLimitResponse;
 
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.ADMIN_ONLY);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
-    // Admin or any user who owns products can see client orders (orders containing their products)
+    // Admin only: client orders (orders containing the admin's own products)
+
     const orders = await getClientOrdersForProductOwner(session.id);
     return NextResponse.json(orders);
   } catch (error) {
