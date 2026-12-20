@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import {
   generateAndUploadQRCode,
   deleteQRCodeFromImageKit,
@@ -21,12 +21,10 @@ import { prisma } from "@/prisma/client";
  */
 export async function POST(request: NextRequest) {
   try {
-    // Verify authentication
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
+    // Verify authentication and role (admin/manager only)
+    const auth = await requireRole(request, ROLES.WRITE);
+    if (auth.error) return auth.error;
+    const session = auth.session;
     const body = await request.json();
     const validationResult = generateProductQrCodeBodySchema.safeParse(body);
     if (!validationResult.success) {
