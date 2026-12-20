@@ -10,12 +10,13 @@ import { User } from "@prisma/client";
 import { getSessionFromRequest } from "@/utils/auth";
 import { logger } from "@/lib/logger";
 
-export type Role = "admin" | "manager" | "staff";
+export type Role = "admin" | "manager" | "staff" | "supplier";
 
 export const ROLES = {
   ADMIN_ONLY: ["admin"],
   WRITE: ["admin", "manager"],
   READ: ["admin", "manager", "staff"],
+  READ_OR_SUPPLIER: ["admin", "manager", "staff", "supplier"],
 } as const satisfies Record<string, readonly Role[]>;
 
 type AuthResult =
