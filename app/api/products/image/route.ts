@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import { logger } from "@/lib/logger";
 import {
   uploadProductImageToImageKit,
@@ -28,10 +28,9 @@ export async function POST(request: NextRequest) {
       return rateLimitResponse;
     }
 
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.WRITE);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     // Parse multipart form data
     const formData = await request.formData();
@@ -113,10 +112,9 @@ export async function DELETE(request: NextRequest) {
       return rateLimitResponse;
     }
 
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.ADMIN_ONLY);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const { searchParams } = new URL(request.url);
     const fileId = searchParams.get("fileId");
