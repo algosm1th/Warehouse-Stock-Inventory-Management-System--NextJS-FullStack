@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import { logger } from "@/lib/logger";
 import { getWarehouseDetailForPage } from "@/lib/server/warehouse-detail-data";
 
@@ -17,10 +17,9 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.READ);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const { id } = await params;
     const warehouse = await getWarehouseDetailForPage(
