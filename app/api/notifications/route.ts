@@ -25,6 +25,7 @@ import type {
 } from "@/lib/email/types";
 import { successResponse, errorResponse } from "@/lib/api/response-helpers";
 import { getErrorMessage } from "@/lib/api/errors";
+import { requireRole, ROLES } from "@/utils/rbac";
 
 /**
  * POST /api/notifications
@@ -32,6 +33,9 @@ import { getErrorMessage } from "@/lib/api/errors";
  */
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireRole(request, ROLES.WRITE);
+    if (auth.error) return auth.error;
+
     // Check if Brevo is configured
     if (!isBrevoConfigured()) {
       logger.warn("Brevo email service is not configured");
@@ -170,6 +174,9 @@ export async function POST(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireRole(request, ROLES.ADMIN_ONLY);
+    if (auth.error) return auth.error;
+
     const isConfigured = isBrevoConfigured();
     const adminEmail = getAdminEmail();
 

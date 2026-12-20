@@ -22,6 +22,7 @@ import {
 } from "@/lib/monitoring/performance";
 import { successResponse, errorResponse } from "@/lib/api/response-helpers";
 import { logger } from "@/lib/logger";
+import { requireRole, ROLES } from "@/utils/rbac";
 
 /**
  * GET /api/performance
@@ -33,6 +34,9 @@ import { logger } from "@/lib/logger";
  */
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireRole(request, ROLES.ADMIN_ONLY);
+    if (auth.error) return auth.error;
+
     const { searchParams } = new URL(request.url);
     const endpoint = searchParams.get("endpoint");
     const method = searchParams.get("method");

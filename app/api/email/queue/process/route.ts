@@ -21,6 +21,15 @@ export const runtime = "nodejs";
  */
 export async function POST(request: NextRequest) {
   try {
+    // Fail closed: without QStash signature verification, anyone could trigger emails
+    if (!isQStashConfigured()) {
+      logger.warn("Email queue webhook rejected: QStash is not configured");
+      return NextResponse.json(
+        { error: "Webhook not available" },
+        { status: 503 },
+      );
+    }
+
     const rawBody = await request.text();
 
     if (isQStashConfigured()) {

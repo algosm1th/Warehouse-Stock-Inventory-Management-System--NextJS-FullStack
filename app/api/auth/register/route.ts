@@ -102,13 +102,13 @@ export async function POST(request: NextRequest) {
       counter++;
     }
 
-    // Insert user (new signups get admin role for full manipulation power)
+    // Insert user (new signups get the least-privileged role; admins promote users later)
     await insertUserWithRetry(userCollection, {
       name,
       email,
       password: hashedPassword,
       username,
-      role: "admin",
+      role: "staff",
       createdAt: new Date(),
     });
 

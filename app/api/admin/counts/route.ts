@@ -1,10 +1,11 @@
 /**
  * GET /api/admin/counts — lightweight counts for admin sidebar badges.
  * Returns { clientOrders, clientInvoices, supportTickets, productReviews }.
+ * Admin only (RBAC).
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import { getAdminCounts } from "@/lib/server/admin-counts";
 import { withRateLimit, defaultRateLimits } from "@/lib/api/rate-limit";
 import { logger } from "@/lib/logger";
@@ -17,10 +18,9 @@ export async function GET(request: NextRequest) {
     );
     if (rateLimitResponse) return rateLimitResponse;
 
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.ADMIN_ONLY);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const counts = await getAdminCounts(session.id);
     return NextResponse.json(counts);
