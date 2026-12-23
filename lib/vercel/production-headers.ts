@@ -40,3 +40,28 @@ export function buildNextProductionHeaderRules(): NextHeaderRule[] {
     },
   ];
 }
+
+//ADD SECURITY HEADERS 
+
+const securityHeaders = [
+  {
+    key: "X-Frame-Options",
+    value: "DENY", // Blocks clickjacking
+  },
+  {
+    key: "X-Content-Type-Options",
+    value: "nosniff", // Blocks MIME-type sniffing
+  },
+  {
+    key: "Referrer-Policy",
+    value: "strict-origin-when-cross-origin",
+  },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
+  },
+  {
+    key: "X-XSS-Protection",
+    value: "1; mode=block",
+  },
+];

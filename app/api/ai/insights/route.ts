@@ -2,8 +2,7 @@
  * AI-powered inventory insights via OpenRouter (primary) or Groq (fallback).
  * POST /api/ai/insights — accepts summary of analytics, returns short AI recommendations
  */
-
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/utils/auth";
 import { createChatCompletion, isLlmConfigured } from "@/lib/ai";
 import {
@@ -59,6 +58,8 @@ const LLM_NOT_CONFIGURED =
 export async function POST(request: NextRequest) {
   try {
     const user = await getSessionFromRequest(request);
+
+
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }

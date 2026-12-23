@@ -3,7 +3,7 @@
  * POST /api/auth/login: validates email/password with Zod, checks user in DB, compares password
  * with bcrypt, then issues a JWT and sets it in a cookie (session_id) for subsequent requests.
  */
-
+import { loginRateLimit } from "@/lib/security/login-rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { generateToken, sessionCookieOptions } from "@/utils/auth";
@@ -21,6 +21,27 @@ export async function POST(request: NextRequest) {
     // Handle CORS
     const responseHeaders = createCorsHeaders(request);
 
+    const forwardedFor = request.headers.get("x-forwarded-for");
+
+    const ip = forwardedFor?.split(",")[0]?.trim() || "unknown";
+
+    const { success, reset } = await loginRateLimit.limit(ip);
+
+    if (!success) {
+      return NextResponse.json(
+        {
+          error: "Too many login attempts. Please try again later.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(
+              Math.max(1, Math.ceil((reset - Date.now()) / 1000))
+            ),
+          },
+        }
+      );
+    }
     // Parse and validate request body
     const body = await request.json();
 
