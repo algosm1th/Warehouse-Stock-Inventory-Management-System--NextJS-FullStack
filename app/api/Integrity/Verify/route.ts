@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
 
         if (!record.signature) {
           unsigned.push(id);
-        } else if (!result) {
+        } else if (!result.valid) {
           tampered.push(id);
         }
       }
