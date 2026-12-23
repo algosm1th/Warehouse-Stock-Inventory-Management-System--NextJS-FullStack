@@ -61,3 +61,5 @@ PROJECT_PLAN.md
 # Sentry Errors
 SENTRY_ERRORS.md
 certs/
+
+backups/
