@@ -3,7 +3,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/prisma/client";
 import { findAccessibleProduct } from "@/lib/products/stock-product-access";
@@ -25,10 +25,9 @@ export async function POST(request: NextRequest) {
     );
     if (rateLimitResponse) return rateLimitResponse;
 
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.WRITE);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     let body: unknown;
     try {

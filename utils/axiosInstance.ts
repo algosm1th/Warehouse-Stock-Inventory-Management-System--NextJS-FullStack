@@ -2,7 +2,10 @@ import axios from "axios";
 import Cookies from "js-cookie";
 
 const axiosInstance = axios.create({
-    baseURL: "/api",
+  baseURL:
+    process.env.NODE_ENV === "production"
+      ? "https://stockly-inventory.vercel.app/api" // Production URL
+      : "/api", // Development: same protocol and host as the page
   headers: {
     "Content-Type": "application/json",
   },

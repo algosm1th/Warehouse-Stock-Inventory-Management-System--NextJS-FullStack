@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import { logger } from "@/lib/logger";
 import { generateForecastingSummary } from "@/lib/forecasting";
 import { getCache, setCache, cacheKeys } from "@/lib/cache";
@@ -82,10 +82,9 @@ export async function GET(request: NextRequest) {
     );
     if (rateLimitResponse) return rateLimitResponse;
 
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.READ);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     // Check cache first (forecasts are expensive to compute)
     const cacheKey = `${FORECASTING_CACHE_KEY_PREFIX}:${session.id}`;

@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getWarehouseDeleteBlockers } from "@/lib/warehouses/warehouse-delete-guards";
-import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/prisma/client";
 import { createAuditLog } from "@/prisma/audit-log";
@@ -22,10 +22,9 @@ import { scheduleInvalidateWarehouseCaches } from "@/lib/cache";
  */
 export async function GET(request: NextRequest) {
   try {
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.READ);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const userId = session.id;
 
@@ -49,10 +48,9 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.WRITE);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const userId = session.id;
     const body = await request.json();
@@ -113,10 +111,9 @@ export async function POST(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.WRITE);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const userId = session.id;
     const body = await request.json();
@@ -201,10 +198,9 @@ export async function PUT(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.ADMIN_ONLY);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const userId = session.id;
     const { searchParams } = new URL(request.url);

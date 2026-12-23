@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import { logger } from "@/lib/logger";
 import { withRateLimit, defaultRateLimits } from "@/lib/api/rate-limit";
 import { getHistoryDetailForPage } from "@/lib/server/history-detail-data";
@@ -26,10 +26,9 @@ export async function GET(
       return rateLimitResponse;
     }
 
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.ADMIN_ONLY);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const { id } = await params;
     const detail = await getHistoryDetailForPage(

@@ -11,6 +11,7 @@ import { NextRequest } from "next/server";
 import { getSystemMetrics } from "@/lib/monitoring/system-metrics";
 import { successResponse, errorResponse } from "@/lib/api/response-helpers";
 import { logger } from "@/lib/logger";
+import { requireRole, ROLES } from "@/utils/rbac";
 
 /**
  * GET /api/system-metrics
@@ -18,6 +19,9 @@ import { logger } from "@/lib/logger";
  */
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireRole(request, ROLES.ADMIN_ONLY);
+    if (auth.error) return auth.error;
+
     const metrics = await getSystemMetrics();
     return successResponse(metrics);
   } catch (error) {

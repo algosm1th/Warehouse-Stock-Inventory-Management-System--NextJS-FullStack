@@ -13,8 +13,8 @@ import { prisma } from "@/prisma/client";
 const JWT_SECRET = process.env.JWT_SECRET || "your_jwt_secret";
 
 /** Session lifetime — password login + Google OAuth share the same JWT + cookie TTL (REQ-0134). */
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24; // 1 day
-export const SESSION_JWT_EXPIRES = "1d" as const;
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 8; // 8 hours
+export const SESSION_JWT_EXPIRES = "8h" as const;
 
 type User = PrismaUser;
 

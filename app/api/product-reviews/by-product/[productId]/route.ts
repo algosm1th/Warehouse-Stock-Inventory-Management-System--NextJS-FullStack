@@ -10,6 +10,7 @@ import { withRateLimit, defaultRateLimits } from "@/lib/api/rate-limit";
 import { getReviewsByProductId } from "@/prisma/product-review";
 import { prisma } from "@/prisma/client";
 import type { ProductReview } from "@/types";
+import { requireRole, ROLES } from "@/utils/rbac";
 
 function transform(
   r: Awaited<ReturnType<typeof getReviewsByProductId>>[number],
@@ -52,6 +53,15 @@ export async function GET(
     const { productId } = await params;
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") as "approved" | "pending" | "all" | null;
+
+    // Only staff-level roles may see unapproved reviews (and reviewer emails)
+    let canSeeEmail = false;
+    if (status === "all" || status === "pending") {
+      const auth = await requireRole(request, ROLES.READ);
+      if (auth.error) return auth.error;
+      canSeeEmail = true;
+    }
+
     const options =
       status === "all" || status === "pending"
         ? { status: status ?? "approved" }
@@ -67,9 +77,11 @@ export async function GET(
           })
         : [];
     const userMap = new Map(users.map((u) => [u.id, u]));
-    const transformed = reviews.map((r) =>
-      transform(r, userMap.get(r.userId) ?? null),
-    );
+    const transformed = reviews.map((r) => {
+      const t = transform(r, userMap.get(r.userId) ?? null);
+      // Public callers never receive reviewer emails
+      return canSeeEmail ? t : { ...t, reviewerEmail: undefined };
+    });
     return NextResponse.json(transformed);
   } catch (error) {
     logger.error("Error fetching product reviews:", error);

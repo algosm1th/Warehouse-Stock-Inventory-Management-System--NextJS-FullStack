@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import { logger } from "@/lib/logger";
 import { withRateLimit, defaultRateLimits } from "@/lib/api/rate-limit";
 import { getProductDetailForPage } from "@/lib/server/product-detail-data";
@@ -27,10 +27,9 @@ export async function GET(
       return rateLimitResponse;
     }
 
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireRole(request, ROLES.READ_OR_SUPPLIER);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const { id } = await params;
     const transformedProduct = await getProductDetailForPage(

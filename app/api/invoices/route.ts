@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/utils/auth";
+import { requireRole, ROLES } from "@/utils/rbac";
 import { logger } from "@/lib/logger";
 import { createInvoice, getInvoicesByUser, getInvoicesByClientId } from "@/prisma/invoice";
 import { createInvoiceSchema } from "@/lib/validations";
@@ -226,17 +227,9 @@ export async function POST(request: NextRequest) {
       return rateLimitResponse;
     }
 
-    const session = await getSessionFromRequest(request);
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    if (session.role === "supplier" || session.role === "client") {
-      return NextResponse.json(
-        { error: "Forbidden: cannot create invoices for this role" },
-        { status: 403 },
-      );
-    }
+    const auth = await requireRole(request, ROLES.WRITE);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const userId = session.id;
     const body = await request.json();
