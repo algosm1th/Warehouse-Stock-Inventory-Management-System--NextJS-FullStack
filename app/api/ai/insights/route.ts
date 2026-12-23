@@ -4,7 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { requireRole, ROLES } from "@/utils/rbac";
+import { getSessionFromRequest } from "@/utils/auth";
 import { createChatCompletion, isLlmConfigured } from "@/lib/ai";
 import {
   successResponse,
@@ -58,9 +58,10 @@ const LLM_NOT_CONFIGURED =
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireRole(request, ROLES.READ);
-    if (auth.error) return auth.error;
-    const user = auth.session;
+    const user = await getSessionFromRequest(request);
+    if (!user) {
+      return errorResponse("Unauthorized", 401);
+    }
 
     if (!isLlmConfigured()) {
       return serviceUnavailableResponse(LLM_NOT_CONFIGURED, {
