@@ -7,6 +7,7 @@
 // (already installed by "npm install"). No extra packages.
 
 const { PrismaClient } = require("@prisma/client");
+const { execSync } = require("child_process");
 
 const BASE_URL = "http://localhost:3000";
 
@@ -15,6 +16,9 @@ const STAFF_EMAIL = "staff@test.local";
 // The password is NOT written in this file. Give it when running:
 //     STAFF_PASSWORD='your-staff-password' node security-tests.js
 const STAFF_PASSWORD = process.env.STAFF_PASSWORD || "";
+
+// Fake email used only for the rate-limit test (Member 1 locks per email)
+const RATE_LIMIT_EMAIL = "ratelimit-test@test.local";
 
 // Routes that a staff user should NOT be allowed to use
 const ADMIN_ROUTES = ["/api/users", "/api/audit-logs", "/api/system-config"];
@@ -30,6 +34,30 @@ function report(testName, ok, details) {
     failed = failed + 1;
     console.log("FAIL  - " + testName + "  (" + details + ")");
   }
+}
+
+// Runs Member 3's script (scripts/verify-integrity.js) and returns
+// the "Tampered" number from its [products] line, or -1 if not found
+function countTamperedProducts() {
+  let output = "";
+  try {
+    output = execSync("npx tsx --env-file=.env scripts/verify-integrity.js", { encoding: "utf8" });
+  } catch (err) {
+    // The script may exit with an error code when it finds tampering
+    output = String(err.stdout || "");
+  }
+
+  const lines = output.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.indexOf("[products]") !== -1) {
+      const pos = line.indexOf("Tampered:");
+      if (pos !== -1) {
+        return Number(line.substring(pos + 9).trim());
+      }
+    }
+  }
+  return -1;
 }
 
 // Logs in and returns the session cookie text, or "" if login failed
@@ -89,7 +117,8 @@ async function testRateLimit() {
     const res = await fetch(BASE_URL + "/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: STAFF_EMAIL, password: "WrongPassword!" }),
+      // A separate fake email, so the real staff account does not get locked
+      body: JSON.stringify({ email: RATE_LIMIT_EMAIL, password: "WrongPassword!" }),
     });
 
     console.log("  attempt " + attempt + " -> status " + res.status);
@@ -114,12 +143,19 @@ async function testTamper() {
 
   const prisma = new PrismaClient();
 
-  const product = await prisma.product.findFirst();
+  // Find a product that Member 3's code has already signed
+  const product = await prisma.product.findFirst({
+    where: { signature: { not: null } },
+  });
   if (product === null) {
-    report("Tamper test", false, "no products in database - add one first");
+    report("Tamper test", false, "no signed products - run: npx tsx --env-file=.env scripts/sign-existing-records.js");
     await prisma.$disconnect();
     return;
   }
+
+  // First check: before tampering, the product should be valid
+  const before = countTamperedProducts();
+  console.log("  before tampering: " + before + " tampered product(s)");
 
   const oldPrice = product.price;
   const fakePrice = oldPrice + 1000;
@@ -132,16 +168,13 @@ async function testTamper() {
   });
   console.log("  changed price of '" + product.name + "' from " + oldPrice + " to " + fakePrice);
 
-  // TODO: replace this with Member 3's real verification check once it exists.
-  // For example, it might be an API route like GET /api/products/<id>/verify
-  // that returns { valid: true/false }.
+  // Second check: run Member 3's verification script again
+  const after = countTamperedProducts();
+  console.log("  after tampering:  " + after + " tampered product(s)");
+
   let detected = false;
-  const res = await fetch(BASE_URL + "/api/products/" + product.id + "/verify");
-  if (res.status === 200) {
-    const data = await res.json();
-    if (data.valid === false) {
-      detected = true;
-    }
+  if (after > before) {
+    detected = true;
   }
 
   report("Tamper detected", detected, detected ? "signature check caught the change" : "change was NOT caught");
