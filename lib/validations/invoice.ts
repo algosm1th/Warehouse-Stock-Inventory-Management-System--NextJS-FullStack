@@ -17,7 +17,8 @@ export const createInvoiceSchema = z.object({
   discount: z.number().min(0, "Discount cannot be negative").optional(),
   notes: z.string().optional(),
   paymentLink: z.string().url("Invalid payment link URL").optional().or(z.literal("")),
-});
+})
+.strict(); // Rejects unexpected extra fields (e.g., userId, deletedAt, isAdmin)
 
 /**
  * Update Invoice Schema
@@ -43,7 +44,8 @@ export const updateInvoiceSchema = z.object({
     .or(z.literal("")),
   paymentLink: z.string().url("Invalid payment link URL").optional().or(z.literal("")),
   notes: z.string().optional(),
-});
+})
+.strict(); // Rejects unexpected extra fields (e.g., userId, deletedAt, isAdmin)
 
 export type CreateInvoiceFormData = z.infer<typeof createInvoiceSchema>;
 export type UpdateInvoiceFormData = z.infer<typeof updateInvoiceSchema>;

@@ -85,6 +85,7 @@ export const productFormSubmitSchema = productSchema.extend({
 export const createProductBodySchema = z.object({
   name: productApiNameSchema,
   sku: productSkuSchema,
+  userId: z.string().min(1).optional(),
   price: z.number().nonnegative("Price cannot be negative"),
   quantity: z.number().int().nonnegative("Quantity cannot be negative"),
   status: productStatusSchema,
@@ -93,7 +94,8 @@ export const createProductBodySchema = z.object({
   imageUrl: optionalImageUrlSchema.optional(),
   imageFileId: z.string().optional(),
   expirationDate: optionalExpirationDateSchema.optional(),
-});
+})
+.strict(); // Rejects unexpected extra fields (e.g., userId, deletedAt, isAdmin)
 
 /**
  * Product creation input validation schema (includes userId for import/bulk flows)
@@ -109,6 +111,7 @@ export const updateProductBodySchema = z.object({
   id: z.string().min(1, "Product ID is required"),
   name: productApiNameSchema.optional(),
   sku: productSkuSchema.optional(),
+  userId: z.string().min(1).optional(),
   price: z.number().nonnegative("Price cannot be negative").optional(),
   quantity: z.number().int().nonnegative("Quantity cannot be negative").optional(),
   status: productStatusSchema.optional(),
@@ -117,7 +120,8 @@ export const updateProductBodySchema = z.object({
   imageUrl: optionalImageUrlSchema.optional(),
   imageFileId: z.string().optional(),
   expirationDate: optionalExpirationDateSchema.optional(),
-});
+})
+.strict(); // Rejects unexpected extra fields (e.g., userId, deletedAt, isAdmin)
 
 /**
  * Product update input validation schema (alias for API/import compatibility)
